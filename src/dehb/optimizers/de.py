@@ -333,39 +333,37 @@ class DE(DEBase):
         return traj, runtime, history
 
     def eval_pop(self, population=None, budget=None, **kwargs):
-        '''Evaluates a population
+        """Evaluates a population
 
         If population=None, the current population's fitness will be evaluated
         If population!=None, this population will be evaluated
-        '''
+        """
         pop = self.population if population is None else population
         pop_size = self.pop_size if population is None else len(pop)
+    
         traj = []
         runtime = []
         history = []
-        fitnesses = []
-        costs = []
-        ages = []
+    
         for i in range(pop_size):
             res = self.f_objective(pop[i], budget, **kwargs)
             fitness, cost = res["fitness"], res["cost"]
             info = res["info"] if "info" in res else dict()
+        
+            # Update fitness if evaluating current population
             if population is None:
                 self.fitness[i] = fitness
-            if fitness <= self.inc_score:
+        
+            # Update incumbent if better solution found
+            if fitness < self.inc_score:
                 self.inc_score = fitness
                 self.inc_config = pop[i]
+        
             traj.append(self.inc_score)
             runtime.append(cost)
             history.append((pop[i].tolist(), float(fitness), float(budget or 0), info))
-            fitnesses.append(fitness)
-            costs.append(cost)
-            ages.append(self.max_age)
-        if population is None:
-            self.fitness = np.array(fitnesses)
-            return traj, runtime, history
-        else:
-            return traj, runtime, history, np.array(fitnesses), np.array(ages)
+    
+        return traj, runtime, history
 
     def mutation_rand1(self, r1, r2, r3):
         '''Performs the 'rand1' type of DE mutation
